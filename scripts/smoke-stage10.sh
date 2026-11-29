@@ -111,6 +111,46 @@ chk "disabled -> no quotes" "$(mm_orders)" "0"
 chk "cron disarmed" "$(q "select count(*) from cron.job where jobname='mm-tick'")" "0"
 chk "status via admin RPC" "$(arpc admin_mm_status '{}' | grep -o '"status": *"[a-z]*"' | tr -d ' "' )" "status:disabled"
 
+echo "== maker can exit without administrator approval =="
+MM_TOK=$(curl -s -X POST "$API/auth/v1/token?grant_type=password" -H "apikey: $ANON" -H "Content-Type: application/json" \
+  -d "{\"email\":\"$MM_EMAIL\",\"password\":\"password123\"}" | jq -r '.access_token')
+DEST="tb1qmaker_exit_$S"
+urpc "$MM_TOK" add_withdrawal_address "{\"currency_param\":\"BTC\",\"address_param\":\"$DEST\"}" >/dev/null
+q "update withdrawal_address set active_at=now()-interval '1 minute' where address='$DEST'" >/dev/null
+arpc admin_mm_set_enabled '{"instrument_param":"BTC_USDT","enabled_param":true}' >/dev/null
+q "select cron.unschedule('mm-tick'); select mm_quote('BTC_USDT')" >/dev/null
+chk "quotes present before exit" "$(mm_orders)" "10"
+BAD=$(urpc "$MM_TOK" request_withdrawal_to "{\"currency_param\":\"BTC\",\"amount_param\":0.01,\"to_address_param\":\"not-whitelisted\"}")
+chk "invalid destination rejected" "$(echo "$BAD" | grep -c address_not_whitelisted)" "1"
+chk "failed request keeps maker enabled" "$(q "select enabled from mm_config where instrument='BTC_USDT'")" "t"
+WD=$(urpc "$MM_TOK" request_withdrawal_to "{\"currency_param\":\"BTC\",\"amount_param\":0.01,\"to_address_param\":\"$DEST\",\"idempotency_key_param\":\"exit-$S\"}" | jq -r '.')
+chk "self withdrawal approved" "$(q "select status from wallet_request where pub_id='$WD'")" "APPROVED"
+chk "approval has ledger transfer" "$(q "select transfer_pub_id is not null from wallet_request where pub_id='$WD'")" "t"
+chk "exit disables maker" "$(q "select enabled from mm_config where instrument='BTC_USDT'")" "f"
+chk "exit removes quotes" "$(mm_orders)" "0"
+chk "exit disarms cron" "$(q "select count(*) from cron.job where jobname='mm-tick'")" "0"
+chk "exit releases BTC holds" "$(q "select amount_reserved=0 from currency_account where app_entity_id=$MM_EID and currency_name='BTC'")" "t"
+arpc admin_mm_set_enabled '{"instrument_param":"BTC_USDT","enabled_param":true}' >/dev/null
+q "select cron.unschedule('mm-tick')" >/dev/null
+REPLAY=$(urpc "$MM_TOK" request_withdrawal_to "{\"currency_param\":\"BTC\",\"amount_param\":0.01,\"to_address_param\":\"$DEST\",\"idempotency_key_param\":\"exit-$S\"}" | jq -r '.')
+chk "replay returns same request" "$REPLAY" "$WD"
+chk "replay does not stop maker again" "$(q "select enabled from mm_config where instrument='BTC_USDT'")" "t"
+arpc admin_mm_set_enabled '{"instrument_param":"BTC_USDT","enabled_param":false}' >/dev/null
+NORMAL=$(new_funded_user "withdraw_normal_$S@ex.com" 100 0.1)
+urpc "$NORMAL" add_withdrawal_address "{\"currency_param\":\"BTC\",\"address_param\":\"$DEST\"}" >/dev/null
+q "update withdrawal_address set active_at=now()-interval '1 minute' where address='$DEST'" >/dev/null
+NWD=$(urpc "$NORMAL" request_withdrawal_to "{\"currency_param\":\"BTC\",\"amount_param\":0.01,\"to_address_param\":\"$DEST\"}" | jq -r '.')
+chk "ordinary user still needs approval" "$(q "select status from wallet_request where pub_id='$NWD'")" "PENDING"
+
+echo "== storage housekeeping prunes cancelled quote churn without touching fills =="
+chk "housekeeping cron armed" "$(q "select count(*) from cron.job where jobname='prune-storage-bloat'")" "1"
+BEFORE_CANCELLED=$(q "select count(*) from trade_order where status='CANCELLED'")
+q "update trade_order set updated_at = now() - interval '3 hours' where status='CANCELLED'" >/dev/null
+PRUNED=$(arpc admin_prune_storage '{"cron_retain_hours":0,"order_retain_minutes":15,"batch_limit_param":10000}' | jq -r '.cancelled_orders_deleted')
+chk "pruned cancelled quote churn" "$([ "${PRUNED:-0}" -gt 0 ] && [ "$PRUNED" = "$BEFORE_CANCELLED" ] && echo ok || echo "bad:$PRUNED/$BEFORE_CANCELLED")" "ok"
+chk "filled arbitrage order preserved" "$(q "select status from trade_order where pub_id='$UO'")" "FILLED"
+chk "prune logged to admin_audit_log" "$(q "select count(*) from admin_audit_log where action='PRUNE_STORAGE'")" "1"
+
 echo "== ledger invariants still hold =="
 chk "no unbacked funding anywhere" "$(arpc funding_reconciliation_report '{}' | jq '[.[] | select(.outstanding_amount > 0)] | length')" "0"
 chk "reconcile all PASS" "$(arpc reconcile '{}' | jq '[.[] | select(.status != "PASS")] | length')" "0"

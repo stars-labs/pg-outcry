@@ -818,7 +818,7 @@ async function renderWithdraw(body) {
         <select id="wdAddr" class="grow">${usable.map((a) => `<option value="${escH(a.address)}">${escH(a.address)}${a.label ? " · " + escH(a.label) : ""}</option>`).join("") || '<option value="">— whitelist an address below —</option>'}</select>
         <input id="wdAmt" type="number" step="0.0001" placeholder="amount" style="max-width:130px"/>
         <button class="btn" id="wdGo">Withdraw</button></div>
-      <div class="empty">Sends ${wdCoin} on ${opt.net} from the in-DB signer (testnet). Subject to rolling limits + admin approval.</div>
+      <div class="empty">Sends ${wdCoin} on ${opt.net} from the in-DB signer (testnet). Subject to rolling limits. Market maker withdrawals automatically stop quoting and are approved immediately; other accounts require admin approval.</div>
       <div class="acct-row" style="margin-top:10px"><input id="waAddr" class="grow mono-num" placeholder="destination ${wdCoin} address"/><input id="waLabel" placeholder="label"/><button class="btn" id="waAdd">Whitelist</button></div>
       ${mine.length ? `<table><thead><tr><th>Address</th><th>Status</th><th></th></tr></thead><tbody>${
         mine.map((a) => `<tr><td class="mono-num">${escH(a.address)}</td><td>${a.usable ? '<span class="up">usable</span>' : '<span class="amber">cooling…</span>'}</td><td><button class="x-btn" data-rmaddr="${a.id}">remove</button></td></tr>`).join("")}</tbody></table>`
@@ -849,7 +849,7 @@ async function renderWithdraw(body) {
     if (!addr) return toast("whitelist an address first", "err");
     const { error } = await sb.rpc("request_withdrawal_to", { currency_param: cur, amount_param: +el("wdAmt").value, to_address_param: addr });
     if (error) toast(error.message.replace(/_/g, " "), "err");
-    else { toast("Withdrawal requested (pending approval)", "warn"); refreshBlotter(); }
+    else { toast("Withdrawal submitted", "warn"); refreshBlotter(); }
   };
 }
 

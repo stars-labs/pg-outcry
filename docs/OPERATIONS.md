@@ -19,6 +19,7 @@ exercised against the demo deployment, not aspirational.
 | `scripts/check-drift.sh` — deployed DB vs this repo | CI / manual | per deploy |
 | BTC withdrawals: `sign_bitcoin_withdrawals` / `broadcast_bitcoin_withdrawals` / `confirm_bitcoin_withdrawals` | `pg_cron` | 30 s / 20 s / 1 min |
 | `mm_tick()` — Binance-anchored market maker (only while a pair is enabled) | `pg_cron` | 5 s |
+| `prune_storage_bloat()` — trims aged `cron.job_run_details` and zero-fill `CANCELLED` quote churn | `pg_cron` | 15 min |
 
 ### Wire up paging (do this before you take real deposits)
 
@@ -77,10 +78,13 @@ select admin_mm_set_enabled('BTC_USDT', true);           -- arms the 5 s pg_cron
 select admin_mm_status();
 ```
 
-To take money out: **Disable** (that cancels the quotes and frees the reserved
-balance), then withdraw through the normal wallet flow as that account (USDT on
-Tron, BTC on testnet4; approved withdrawals are signed and sent by pg_cron). The account
-can only be changed while the maker is disabled.
+To take money out, log in as the maker and submit a normal on-chain withdrawal.
+The request automatically disables all pairs assigned to that account, cancels
+its quotes, releases their reservations, and approves the withdrawal without an
+administrator. The existing signer jobs send it on-chain. Address whitelist,
+cooling period, rolling limits, and account suspension checks still apply.
+A failed request rolls back the exit; an idempotent replay does not stop quoting
+again. The account can only be changed while the maker is disabled.
 
 | Setting | Meaning |
 |---|---|
@@ -183,6 +187,27 @@ itself. Treat it as a stop-trading event.
    ```
 4. Every admin action is written to `admin_audit_log` (append-only) — use it for
    the post-mortem, and to prove what was done.
+
+## Incident: Free-Tier disk quota (`exceed_db_size_quota`)
+
+`00200_storage_housekeeping.sql` schedules `prune-storage-bloat` every 15 minutes
+to trim `cron.job_run_details` (> 6h) and zero-fill `CANCELLED` `trade_order`
+rows (> 15m for assigned makers, > 2h for other users) while keeping aggressive
+per-table autovacuum thresholds on hot tables.
+
+If an older deployment filled its Supabase Free-Tier 500 MB quota before `00200`
+was applied (returning HTTP `402` / `exceed_db_size_quota`):
+
+1. Unrestrict / lift the spend cap or temporarily enable emergency SQL access in
+   the Supabase Dashboard (`Settings → Billing` / `SQL Editor`), then run:
+   ```sql
+   set default_transaction_read_only = off;
+   truncate cron.job_run_details;
+   select admin_prune_storage(0, 0, 500000);   -- repeat until cancelled_orders_deleted = 0
+   vacuum full trade_order;
+   ```
+2. Apply `00200_storage_housekeeping.sql` (`supabase db push`) so `prune-storage-bloat`
+   keeps steady-state usage under ~40 MB automatically.
 
 ## Upgrading a deployed database
 

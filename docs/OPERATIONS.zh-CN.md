@@ -18,6 +18,7 @@
 | `scripts/check-drift.sh` —— 线上库 vs 本仓库 | CI / 手动 | 每次部署 |
 | BTC 提现：`sign_bitcoin_withdrawals` / `broadcast_bitcoin_withdrawals` / `confirm_bitcoin_withdrawals` | `pg_cron` | 30 秒 / 20 秒 / 1 分钟 |
 | `mm_tick()` —— 锚定币安的做市商（仅在有交易对启用时） | `pg_cron` | 5 秒 |
+| `prune_storage_bloat()` —— 定期裁剪 `cron.job_run_details` 与无成交 `CANCELLED` 做市废单 | `pg_cron` | 15 分钟 |
 
 ### 接通告警（收真实充值之前必须做）
 
@@ -69,7 +70,7 @@ select admin_mm_set_enabled('BTC_USDT', true);           -- 同时挂上 5 秒�
 select admin_mm_status();
 ```
 
-取钱：先 **Disable**（撤单，释放冻结余额），再以该账户走正常提现流程（USDT 走 Tron，BTC 走 testnet4；审批通过后由 pg_cron 自动签名发送）。只有在关闭状态下才能更换做市账户。
+取钱：登录做市账户提交正常链上提现即可。申请会自动关闭该账户所有做市交易对、撤单释放冻结余额，并免管理员审批进入自动签名发送队列。地址白名单、冷却期、滚动额度和账户停用检查仍然生效；申请失败则整体回滚，幂等重试不会再次停止报价。只有在关闭状态下才能更换做市账户。
 
 | 参数 | 含义 |
 |---|---|
@@ -161,6 +162,23 @@ select decrypted_secret from vault.decrypted_secrets where name = 'wallet_master
    select * from admin_reverse_unbacked_cash(true, null);   -- 先 dry run
    ```
 4. 所有管理操作都写入只追加的 `admin_audit_log` —— 用它做事后复盘，也用它证明做过什么。
+
+## 事故：免费层磁盘配额超限（`exceed_db_size_quota`）
+
+`00200_storage_housekeeping.sql` 每 15 分钟自动执行 `prune-storage-bloat`，裁剪超过 6 小时的
+`cron.job_run_details` 日志以及无任何成交记录的 `CANCELLED` 历史废单（做市商保留 15 分钟、普通用户保留 2 小时），
+并对高频更新表开启积极的 `autovacuum` 回收死元组。
+
+若老环境在应用 `00200` 前已写满 Supabase 免费层 500 MB 配额（网关返回 HTTP `402` / `exceed_db_size_quota`）：
+
+1. 在 Supabase 控制台（`Settings → Billing` 或 `SQL Editor`）临时解除只读/限流后执行：
+   ```sql
+   set default_transaction_read_only = off;
+   truncate cron.job_run_details;
+   select admin_prune_storage(0, 0, 500000);   -- 重复执行直至 cancelled_orders_deleted = 0
+   vacuum full trade_order;
+   ```
+2. 执行 `supabase db push` 应用 `00200_storage_housekeeping.sql`，此后稳态库体积将长期保持在 ~40 MB 以内。
 
 ## 升级线上数据库
 
