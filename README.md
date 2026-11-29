@@ -14,9 +14,9 @@ Matching · Settlement · Wallet · Risk · Realtime · Auth — **no applicatio
 
 > ⚠️ **Reference / educational software — not independently audited.** Don't custody real funds without your own audit & compliance review. See [SECURITY.md](./SECURITY.md).
 
-**[▶ Live demo — trading terminal](https://stars-labs.github.io/pg-outcry/?api=https://axtziasfallmdgssbgsl.supabase.co&anon=sb_publishable_j1Jr-NMeKb_P29JcBRhz6Q_0ZkbVzUc)** — real hosted backend. Sign up (instant), open **Wallet → Deposit**, send testnet assets to your assigned address, and trade against a live order book. The **Account** panel exercises API keys, referral, withdrawal whitelist, staking, spot margin, and perpetual futures.
+**[▶ Live demo — trading terminal](https://stars-labs.github.io/pg-outcry/?api=https://gbppwrzdtjqishdeqkbv.supabase.co&anon=sb_publishable_HuV1Oyjolj7F5RSnwqdFjQ__98GbYfD)** — real hosted backend. Sign up (instant), open **Wallet → Deposit**, send testnet assets to your assigned address, and trade against a live order book. The **Account** panel exercises API keys, referral, withdrawal whitelist, staking, spot margin, and perpetual futures.
 
-**[▶ Live demo — back-office](https://stars-labs.github.io/pg-outcry/admin.html?api=https://axtziasfallmdgssbgsl.supabase.co&anon=sb_publishable_j1Jr-NMeKb_P29JcBRhz6Q_0ZkbVzUc)** — test-open admin console: sign in or create a Supabase Auth user to try approvals, accounts, fees/risk, referral payouts, derivatives & staking, and audit on the same live data.
+**[▶ Live demo — back-office](https://stars-labs.github.io/pg-outcry/admin.html?api=https://gbppwrzdtjqishdeqkbv.supabase.co&anon=sb_publishable_HuV1Oyjolj7F5RSnwqdFjQ__98GbYfD)** — test-open admin console: sign in or create a Supabase Auth user to try approvals, accounts, fees/risk, referral payouts, derivatives & staking, and audit on the same live data.
 
 **[📖 End-to-End User Operation Wiki (Deposit → Trade → Withdraw · 19 Live Action GIFs)](./docs/wiki/README.en.md)** · **[🌐 Interactive Web Wiki (GitHub Pages)](https://stars-labs.github.io/pg-outcry/wiki.html?lang=en)**
 
@@ -151,7 +151,7 @@ flowchart LR
   style E fill:#1a1626,stroke:#9b8cff
 ```
 
-1. **Try it** — open the [live demo](https://stars-labs.github.io/pg-outcry/?api=https://axtziasfallmdgssbgsl.supabase.co&anon=sb_publishable_j1Jr-NMeKb_P29JcBRhz6Q_0ZkbVzUc) (trading) and the [back-office](https://stars-labs.github.io/pg-outcry/admin.html?api=https://axtziasfallmdgssbgsl.supabase.co&anon=sb_publishable_j1Jr-NMeKb_P29JcBRhz6Q_0ZkbVzUc). Nothing to install; trading funds come through testnet deposits.
+1. **Try it** — open the [live demo](https://stars-labs.github.io/pg-outcry/?api=https://gbppwrzdtjqishdeqkbv.supabase.co&anon=sb_publishable_HuV1Oyjolj7F5RSnwqdFjQ__98GbYfD) (trading) and the [back-office](https://stars-labs.github.io/pg-outcry/admin.html?api=https://gbppwrzdtjqishdeqkbv.supabase.co&anon=sb_publishable_HuV1Oyjolj7F5RSnwqdFjQ__98GbYfD). Nothing to install; trading funds come through testnet deposits.
 2. **Run it locally** — [Quickstart](#quickstart) below: `supabase start` + `supabase db reset` gives you the whole exchange (hosted-Supabase profile in [DEPLOY.md](./docs/DEPLOY.md#demo-deploy-to-hosted-supabase)).
 3. **Self-host the high-performance profile** — native C hot-path, WAL tunables, and the market-data ticker: `./scripts/perf-tune-local.sh` → [DEPLOY.md › Local high-performance](./docs/DEPLOY.md#local-high-performance-self-host). What's identical across hosted vs self-host is spelled out in [DEPLOY.md](./docs/DEPLOY.md#whats-identical-across-both).
 4. **Tune to the ceiling** — walk the [tuning ladder](./docs/PERFORMANCE.md) and pick the [batch size](./docs/PERFORMANCE.md#batch-order-submission-group-commit--tuning-the-batch-size) at your throughput/latency knee, measuring on your hardware with [`scripts/bench-ladder.sh`](./scripts/bench-ladder.sh) and [`scripts/bench-batch.sh`](./scripts/bench-batch.sh).

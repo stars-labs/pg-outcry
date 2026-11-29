@@ -49,8 +49,8 @@ any token that was exposed during deployment.
 The public demo currently points at:
 
 ```bash
-PROJECT_REF=axtziasfallmdgssbgsl
-API=https://axtziasfallmdgssbgsl.supabase.co
+PROJECT_REF=gbppwrzdtjqishdeqkbv
+API=https://gbppwrzdtjqishdeqkbv.supabase.co
 ```
 
 The hosted demo has the latest migrations applied. The back-office is intentionally

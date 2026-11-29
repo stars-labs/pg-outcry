@@ -47,8 +47,8 @@ supabase db push --yes
 当前公开演示项目为：
 
 ```bash
-PROJECT_REF=axtziasfallmdgssbgsl
-API=https://axtziasfallmdgssbgsl.supabase.co
+PROJECT_REF=gbppwrzdtjqishdeqkbv
+API=https://gbppwrzdtjqishdeqkbv.supabase.co
 ```
 
 托管演示已应用最新迁移。管理后台当前故意采用**测试开放模式**：每个已登录的
