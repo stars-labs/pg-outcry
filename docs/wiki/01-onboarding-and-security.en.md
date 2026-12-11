@@ -13,7 +13,7 @@ Before sending your first satoshi or stablecoin to the exchange, understanding h
 ## 1.1 Accessing the Terminal & Backend Configuration
 
 - **Local stack**: Open `http://127.0.0.1:4173` after starting local Supabase and the static web server.
-- **Hosted GitHub Pages demo**: Open the Pages link carrying `?api=<Supabase_URL>&anon=<Publishable_Key>`.
+- **Hosted GitHub Pages demo**: Open the Pages link; it connects to the hosted demo by default (override with `?api=<Supabase_URL>&anon=<Publishable_Key>`).
 
 > [!TIP]
 > **Automatic Backend Persistence**: When opened with `?api=...&anon=...` query parameters, the terminal persists `oc_api` and `oc_anon` in `localStorage` so subsequent page reloads or new tabs automatically connect to the same Supabase backend.

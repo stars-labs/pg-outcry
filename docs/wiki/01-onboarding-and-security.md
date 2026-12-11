@@ -14,10 +14,10 @@
 
 ### 访问地址
 - **本地运行环境**：启动本地栈后，在浏览器访问 `http://127.0.0.1:4173`
-- **托管在线演示**：访问 GitHub Pages 托管终端（URL 自动携带 `?api=<Supabase_URL>&anon=<Publishable_Key>` 参数）
+- **托管在线演示**：直接访问 GitHub Pages 托管终端，默认连接托管演示后端（也可用 `?api=<Supabase_URL>&anon=<Publishable_Key>` 指向其他后端）
 
 > [!TIP]
-> **连接参数自动记忆机制**：OUTCRY 终端支持通过 URL 查询参数 `?api=https://...&anon=sb_publishable_...` 指向任意托管或自建的 Supabase 后端。首次打开后，前端会将 `api` 与 `anon` 持久化保存在浏览器的 `localStorage`（键名 `oc_api`、`oc_anon`）中，后续刷新页面无需重复拼接参数。如果页面底部黄字提示 `No backend reachable`，请检查本地 `supabase start` 是否运行或 URL 参数是否正确。
+> **连接参数自动记忆机制**：OUTCRY 终端支持通过 URL 查询参数 `?api=https://...&anon=sb_publishable_...` 指向任意托管或自建的 Supabase 后端。首次打开后，前端会将 `api` 与 `anon` 持久化保存在浏览器的 `localStorage`（键名 `oc_api`、`oc_anon`）中，后续刷新页面无需重复拼接参数。如果页面底部黄字提示 `Cannot reach the exchange`，可点击 `Use the default server` 恢复默认后端，或检查本地 `supabase start` 是否运行或 URL 参数是否正确。
 
 ---
 

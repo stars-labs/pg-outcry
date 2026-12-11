@@ -1,5 +1,6 @@
 // OUTCRY back-office — Supabase Auth + database RBAC console over the pure-PG CEX.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { resolveBackend } from "./config.js";
 const el = (s) => document.getElementById(s);
 let sb = null;
 let ADMIN_PERMS = new Set();
@@ -79,9 +80,10 @@ async function openOperatorSession(api) {
 }
 
 // ---- gate ----
-el("api").value = sessionStorage.getItem("oc_admin_api") || el("api").value;
-if (_q.get("api")) el("api").value = _q.get("api");
-el("anon").value = sessionStorage.getItem("oc_admin_anon") || _q.get("anon") || "";
+const backend = resolveBackend(location, localStorage);
+const savedOps = _q.get("api") ? null : sessionStorage;   // explicit URL beats the last session
+el("api").value = savedOps?.getItem("oc_admin_api") || backend.API;
+el("anon").value = savedOps?.getItem("oc_admin_anon") || backend.ANON;
 el("email").value = sessionStorage.getItem("oc_admin_email") || "";
 el("enter").onclick = enter;
 el("pass").addEventListener("keydown", (e) => { if (e.key === "Enter") enter(); });
@@ -647,9 +649,7 @@ async function loadAudit() {
 
 // ---- read-only public demo (anon key, no service_role) ----
 async function bootDemo() {
-  const api = _q.get("api") || el("api").value.trim();
-  const anon = _q.get("anon");
-  if (!anon) { el("msg").textContent = "demo mode needs ?anon=<publishable key>"; return; }
+  const api = el("api").value.trim(), anon = el("anon").value.trim();
   sb = createClient(api, anon, { auth: { persistSession: false } });
   el("gate").style.display = "none"; el("app").classList.add("live");
   const banner = document.createElement("div");

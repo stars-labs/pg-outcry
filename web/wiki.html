@@ -913,24 +913,13 @@ curl -sS -X POST "$API/rest/v1/rpc/request_withdrawal_to" \
 </div>
 
 <script>
-// 1. Resolve Terminal & Back-Office links (preserve ?api=&anon=, or auto-attach hosted demo on GitHub Pages)
+// 1. Forward ?api=&anon= to the Terminal & Back-Office links (defaults live in config.js)
 (function wireAppLinks() {
-  const DEMO_QS = "?api=https://gbppwrzdtjqishdeqkbv.supabase.co&anon=sb_publishable_HuV1Oyjolj7F5RSnwqdFjQ__98GbYfD";
   const incoming = new URLSearchParams(location.search);
   incoming.delete("lang");
-  const cleanSearch = incoming.toString();
-  let appQs = "";
-  if (cleanSearch) {
-    appQs = "?" + cleanSearch;
-  } else {
-    let hasSavedApi = false;
-    try { hasSavedApi = !!localStorage.getItem("oc_api"); } catch {}
-    if (!hasSavedApi && location.hostname.endsWith("github.io")) {
-      appQs = DEMO_QS;
-    }
-  }
-  document.getElementById("goTrade").href = "index.html" + appQs;
-  document.getElementById("goAdmin").href = "admin.html" + appQs;
+  const qs = incoming.toString();
+  document.getElementById("goTrade").href = "index.html" + (qs ? "?" + qs : "");
+  document.getElementById("goAdmin").href = "admin.html" + (qs ? "?" + qs : "");
 })();
 
 // 2. Bilingual (zh / en) state + live DOM synchronization

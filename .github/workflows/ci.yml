@@ -34,7 +34,7 @@ jobs:
 
       - name: JS syntax checks
         working-directory: web
-        run: node --check app.js && node --check admin.js
+        run: node --check app.js && node --check admin.js && node --test scripts/test-config.mjs
 
       - name: WASM unit check (indicators)
         working-directory: web

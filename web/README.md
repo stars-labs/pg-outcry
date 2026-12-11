@@ -37,9 +37,9 @@ npm run build:wasm
 python3 -m http.server 4173      # then open http://127.0.0.1:4173
 ```
 
-The app defaults to the local Supabase (`http://127.0.0.1:54321` + the standard local
-anon key). To point at another project, set in the browser console:
-`localStorage.oc_api='https://<ref>.supabase.co'; localStorage.oc_anon='<anon key>'` and reload.
+Backend defaults live in `config.js`: the hosted demo on GitHub Pages, the local Supabase
+(`http://127.0.0.1:54321`) everywhere else. To point at another project, open the app with
+`?api=https://<ref>.supabase.co&anon=<publishable key>` (remembered in `localStorage`).
 
 ## OAuth2 setup
 In `supabase/config.toml` the `[auth.external.github]` / `[auth.external.google]` blocks are

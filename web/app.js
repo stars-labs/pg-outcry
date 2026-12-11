@@ -1,17 +1,9 @@
 // OUTCRY terminal — pure-PG CEX client.
 // Supabase: PostgREST (RPC + views) · Realtime (broadcast md + private postgres_changes) · Auth (OAuth2/email).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { resolveBackend, clearSavedBackend } from "./config.js";
 
-// Backend config resolution order: URL params (?api=&anon=, e.g. for a shareable Pages demo)
-// → localStorage → local-supabase default. URL params are persisted so reloads keep them.
-const _q = new URLSearchParams(location.search);
-if (_q.get("api"))  localStorage.setItem("oc_api",  _q.get("api"));
-if (_q.get("anon")) localStorage.setItem("oc_anon", _q.get("anon"));
-const CONFIG = {
-  API:  localStorage.getItem("oc_api")  || "http://127.0.0.1:54321",
-  ANON: localStorage.getItem("oc_anon") ||
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0",
-};
+const CONFIG = resolveBackend(location, localStorage);
 
 const sb = createClient(CONFIG.API, CONFIG.ANON, { auth: { persistSession: true, detectSessionInUrl: true } });
 const $ = (s) => document.querySelector(s);
@@ -774,7 +766,7 @@ async function renderReferral(body) {
       <div class="stat-chip"><b>${fmt(sum?.total_earned || 0, 2)}</b><span>total earned</span></div>
       <div class="stat-chip"><b>${fmt(sum?.unpaid_earned || 0, 2)}</b><span>unpaid</span></div></div>
     <div class="acct-sec"><h4>Set your referrer <span style="color:var(--ink-faint)">(one-time)</span></h4>
-      <div class="acct-row"><input id="refSet" class="grow" placeholder="referrer code" value="${escH(_q.get("ref") || "")}"/><button class="btn" id="refSetBtn">Apply</button></div></div>
+      <div class="acct-row"><input id="refSet" class="grow" placeholder="referrer code" value="${escH(new URLSearchParams(location.search).get("ref") || "")}"/><button class="btn" id="refSetBtn">Apply</button></div></div>
   </div>`;
   el("refCopy").onclick = () => { navigator.clipboard?.writeText(link); toast("Invite link copied"); };
   el("refSetBtn").onclick = async () => {
@@ -1017,6 +1009,18 @@ async function renderPerp(body) {
 }
 
 // ============================================================ BOOT
+// A saved ?api= backend can be retired later; offer a way back to this host's default.
+function showUnreachable() {
+  const msg = el("authMsg");
+  msg.textContent = `Cannot reach the exchange at ${CONFIG.API}. `;
+  if (!localStorage.getItem("oc_api")) return;
+  const reset = document.createElement("button");
+  reset.className = "swap";
+  reset.textContent = "Use the default server →";
+  reset.onclick = () => { clearSavedBackend(localStorage); location.replace(location.pathname); };
+  msg.appendChild(reset);
+}
+
 (async () => {
   await loadWasm();
   // connectivity hint (e.g. the hosted Pages demo with no backend configured yet)
@@ -1028,7 +1032,7 @@ async function renderPerp(body) {
     reachable = r.ok || r.status === 401;
   } catch {}
   if (!reachable) {
-    el("authMsg").innerHTML = `No backend reachable at <code>${CONFIG.API}</code>. This is the live UI — point it at a Supabase by adding <code>?api=&lt;url&gt;&amp;anon=&lt;key&gt;</code> to the URL, or run the stack locally (see the README).`;
+    showUnreachable();
   }
   const { data: { session } } = await sb.auth.getSession();
   if (session) enterTerminal(session);
