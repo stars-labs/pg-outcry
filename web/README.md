@@ -47,6 +47,14 @@ present but `enabled = false`. To turn them on: set `enabled = true`, export
 `GITHUB_CLIENT_ID`/`GITHUB_SECRET` (or Google), and add the app origin to
 `additional_redirect_urls` (already set to `:4173`). Email/password works out of the box.
 
+## Web3 wallet sign-in
+"Continue with Ethereum / Solana wallet" calls `supabase.auth.signInWithWeb3` (SIWE / SIWS):
+the wallet signs an EIP-4361 message and Supabase Auth verifies it — no app server. Enable
+`[auth.web3.ethereum]` / `[auth.web3.solana]` in `supabase/config.toml` (hosted: Dashboard →
+Auth → Providers → Web3). The signed URI (page URL without the query) must be in
+`additional_redirect_urls`. Locally open `http://localhost:4173` — Auth rejects an IP as the
+SIWE domain.
+
 ## Funding a demo account
 A freshly signed-up user has no funds (RLS-scoped). Use **Wallet → Deposit** and
 send testnet assets to the assigned address/memo; the SQL watcher credits detected

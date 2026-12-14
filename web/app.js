@@ -75,6 +75,20 @@ document.querySelectorAll("[data-oauth]").forEach((b) => {
     if (error) el("authMsg").textContent = `OAuth (${provider}): ${error.message} — configure provider in supabase/config.toml`;
   };
 });
+// Web3 sign-in (SIWE / SIWS) — Supabase Auth verifies the signed message; no app server.
+const WALLET = { ethereum: () => window.ethereum, solana: () => window.phantom?.solana ?? window.solana };
+document.querySelectorAll("[data-web3]").forEach((b) => {
+  b.onclick = async () => {
+    const chain = b.dataset.web3;
+    const wallet = WALLET[chain]();
+    if (!wallet) { el("authMsg").textContent = `No ${chain} wallet found in this browser — install one (e.g. MetaMask, Phantom) and reload.`; return; }
+    el("authMsg").textContent = "Approve the sign-in request in your wallet…";
+    const { error } = await sb.auth.signInWithWeb3({ chain, wallet, statement: "Sign in to the OUTCRY demo exchange.",
+      // SIWE URI must be in Auth's redirect allow list — drop the ?api=&anon= query.
+      options: { url: location.origin + location.pathname } });
+    el("authMsg").textContent = error ? `${chain} sign-in: ${error.message}` : "";
+  };
+});
 el("emailGo").onclick = async () => {
   const email = el("email").value.trim(), password = el("password").value;
   if (!email || !password) { el("authMsg").textContent = "email + password required"; return; }
@@ -94,7 +108,9 @@ sb.auth.onAuthStateChange((_e, session) => {
 async function enterTerminal(session) {
   el("gate").style.display = "none";
   el("app").classList.add("live");
-  el("whoami").textContent = session.user.email || session.user.id.slice(0, 8);
+  const wallet = session.user.user_metadata?.custom_claims?.address;   // Web3 sign-in
+  el("whoami").textContent = session.user.email
+    || (wallet ? `${wallet.slice(0, 6)}…${wallet.slice(-4)}` : session.user.id.slice(0, 8));
   await sb.realtime.setAuth(session.access_token);  // scope private feed to this user
 
   await loadSymbols();
